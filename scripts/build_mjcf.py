@@ -67,7 +67,7 @@ INTEGRATOR = mujoco.mjtIntegrator.mjINT_IMPLICITFAST
 CONE = mujoco.mjtCone.mjCONE_ELLIPTIC
 # Extra friction passes of the solver after each step. MuJoCo's friction is soft, so a held
 # object slides slowly through the fingers: without these passes, the simulated water bottle
-# falls out of the closed hand within 40 s. Fewer than three passes still lose it sometimes.
+# can fall out of the closed hand within 40 s. With five, it moves less than 1 mm.
 NOSLIP_ITERATIONS = 5
 
 # ----------------------------------------------------------------------------------------------

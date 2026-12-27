@@ -84,14 +84,18 @@ LIDAR_3D_TOLERANCE = 1e-6
 LIDAR_3D_BOX_CENTER = (0.0, 1.5, 1.0)
 LIDAR_3D_BOX_HALF_SIZE = (0.3, 0.1, 1.0)
 
-# The 0.4 kg water bottle of the chula_pat14_6 world: body, shoulder and neck, each as
-# (half height, radius, height above the bottle's centre, mass).
-BOTTLE_CYLINDERS = ((0.074, 0.034, -0.036, 0.36), (0.022, 0.022, 0.056, 0.03),
-                    (0.017, 0.015, 0.093, 0.01))
+# The water bottle of the chula_pat14_6 world: body, shoulder and neck, each as
+# (half height, radius, height above the bottle's centre). Its geoms have contact priority, so
+# their friction counts, not the fingers'.
+BOTTLE_CYLINDERS = ((0.074, 0.034, -0.036), (0.022, 0.022, 0.056), (0.017, 0.015, 0.093))
+BOTTLE_MASS = 0.4               # kg
+BOTTLE_INERTIA = (0.00177666667, 0.00177666667, 0.000326666667)
+BOTTLE_CONTACT = {'priority': 1, 'condim': 4, 'friction': [0.8, 0.005, 0.0003],
+                  'solref': [0.004, 1.0], 'solimp': [0.99, 0.999, 0.001, 0.5, 2.0]}
 GRIP_HEIGHTS = (0.0, 0.033)     # m above the bottle's centre: there, and below the shoulder
 GRIP_DURATION = 40.0            # s, about a carry across the room
 GRIP_CENTER_TOLERANCE = 0.003   # m
-GRIP_SLIP_TOLERANCE = 0.05      # m; measured 6 and 27 mm, and 72 mm without NOSLIP_ITERATIONS
+GRIP_SLIP_TOLERANCE = 0.01      # m; measured below 5 mm, and 35 mm without NOSLIP_ITERATIONS
 
 
 # ----------------------------------------------------------------------------------------------
@@ -735,11 +739,12 @@ def test_closed_hand_holds_a_bottle(generator, grip_height):
         body = spec.worldbody.add_body(name='bottle', pos=hand.xpos - grip_height * up,
                                        quat=quat)
         body.add_freejoint()
-        for half_height, radius, height, mass in BOTTLE_CYLINDERS:
+        body.explicitinertial = True
+        body.mass, body.inertia, body.ipos = BOTTLE_MASS, BOTTLE_INERTIA, [0.0, 0.0, 0.0]
+        for half_height, radius, height in BOTTLE_CYLINDERS:
             body.add_geom(type=mujoco.mjtGeom.mjGEOM_CYLINDER, size=[radius, half_height, 0.0],
-                          pos=[0.0, 0.0, height], mass=mass, contype=generator.OBJ,
-                          conaffinity=generator.COLLIDES_WITH[generator.OBJ], priority=1,
-                          solref=[0.004, 1.0], solimp=[0.99, 0.999, 0.001, 0.5, 2.0])
+                          pos=[0.0, 0.0, height], contype=generator.OBJ,
+                          conaffinity=generator.COLLIDES_WITH[generator.OBJ], **BOTTLE_CONTACT)
         # The keyframe has no pose for the bottle.
         spec.delete(spec.key(KEYFRAME))
 
@@ -767,7 +772,7 @@ def test_closed_hand_holds_a_bottle(generator, grip_height):
     first, second = (data.joint(finger).qpos[0] for finger in fingers)
     assert first == pytest.approx(second, abs=GRIP_CENTER_TOLERANCE)
 
-    data.xfrc_applied[model.body('bottle').id, :3] = -9.81 * model.body('bottle').mass[0] * up
+    data.xfrc_applied[model.body('bottle').id, :3] = -9.81 * BOTTLE_MASS * up
     _step(model, data, GRIP_DURATION)
     assert np.all(np.isfinite(data.qpos))
     assert np.linalg.norm(offset()) < GRIP_SLIP_TOLERANCE
