@@ -84,6 +84,15 @@ LIDAR_3D_TOLERANCE = 1e-6
 LIDAR_3D_BOX_CENTER = (0.0, 1.5, 1.0)
 LIDAR_3D_BOX_HALF_SIZE = (0.3, 0.1, 1.0)
 
+# The 0.4 kg water bottle of the chula_pat14_6 world: body, shoulder and neck, each as
+# (half height, radius, height above the bottle's centre, mass).
+BOTTLE_CYLINDERS = ((0.074, 0.034, -0.036, 0.36), (0.022, 0.022, 0.056, 0.03),
+                    (0.017, 0.015, 0.093, 0.01))
+GRIP_HEIGHTS = (0.0, 0.033)     # m above the bottle's centre: there, and below the shoulder
+GRIP_DURATION = 40.0            # s, about a carry across the room
+GRIP_CENTER_TOLERANCE = 0.003   # m
+GRIP_SLIP_TOLERANCE = 0.05      # m; measured 6 and 27 mm, and 72 mm without NOSLIP_ITERATIONS
+
 
 # ----------------------------------------------------------------------------------------------
 # Fixtures and helpers
@@ -705,7 +714,67 @@ def test_collision_classes_in_contact(generator):
 
 
 # ----------------------------------------------------------------------------------------------
-# (g) Mesh geoms load the mesh files of the URDF
+# (g) A closed hand keeps what it holds
+# ----------------------------------------------------------------------------------------------
+@pytest.mark.parametrize('grip_height', GRIP_HEIGHTS)
+def test_closed_hand_holds_a_bottle(generator, grip_height):
+    """The hand closes on a bottle without pushing it aside, and carries it without losing it."""
+    fingers = ('openarm_right_finger_joint1', 'openarm_right_finger_joint2')
+    empty = mujoco.MjModel.from_xml_path(str(SCENE_FILE))
+    data = _home_data(empty)
+    hand = data.site('openarm_right_hand_tcp')
+    frame = hand.xmat.reshape(3, 3).copy()
+    # The bottle stands along the hand's x axis, as in a level grasp from the side.
+    side, forward, up = frame[:, 1], frame[:, 2], frame[:, 0]
+    quat = np.zeros(4)
+    mujoco.mju_mat2Quat(quat, np.column_stack([side, forward, up]).flatten())
+
+    def add_bottle(spec):
+        # Without gravity the arm stays where it is; the bottle gets its weight as a force.
+        spec.option.gravity = [0.0, 0.0, 0.0]
+        body = spec.worldbody.add_body(name='bottle', pos=hand.xpos - grip_height * up,
+                                       quat=quat)
+        body.add_freejoint()
+        for half_height, radius, height, mass in BOTTLE_CYLINDERS:
+            body.add_geom(type=mujoco.mjtGeom.mjGEOM_CYLINDER, size=[radius, half_height, 0.0],
+                          pos=[0.0, 0.0, height], mass=mass, contype=generator.OBJ,
+                          conaffinity=generator.COLLIDES_WITH[generator.OBJ], priority=1,
+                          solref=[0.004, 1.0], solimp=[0.99, 0.999, 0.001, 0.5, 2.0])
+        # The keyframe has no pose for the bottle.
+        spec.delete(spec.key(KEYFRAME))
+
+    home = data.qpos.copy(), data.ctrl.copy()
+    model = _scene_with(add_bottle)
+    # The lidar rays take most of the time of a step, and nothing here reads a sensor.
+    model.opt.disableflags |= mujoco.mjtDisableBit.mjDSBL_SENSOR
+    data = mujoco.MjData(model)
+    data.qpos[:empty.nq], data.ctrl[:] = home
+    for finger in fingers:
+        data.joint(finger).qpos[0] = model.joint(finger).range[1]
+    grip = data.actuator(fingers[0])
+    bottle = data.body('bottle')
+
+    def offset():
+        """Where the bottle is in the hand: aside, forward and up from the grip, in m."""
+        hand = data.site('openarm_right_hand_tcp')
+        place = hand.xmat.reshape(3, 3).T @ (bottle.xpos - hand.xpos)
+        return place[1], place[2], place[0] + grip_height
+
+    for opening in np.linspace(model.joint(fingers[0]).range[1], 0.0, 10):
+        grip.ctrl[0] = opening
+        _step(model, data, 0.1)
+    assert abs(offset()[0]) < GRIP_CENTER_TOLERANCE
+    first, second = (data.joint(finger).qpos[0] for finger in fingers)
+    assert first == pytest.approx(second, abs=GRIP_CENTER_TOLERANCE)
+
+    data.xfrc_applied[model.body('bottle').id, :3] = -9.81 * model.body('bottle').mass[0] * up
+    _step(model, data, GRIP_DURATION)
+    assert np.all(np.isfinite(data.qpos))
+    assert np.linalg.norm(offset()) < GRIP_SLIP_TOLERANCE
+
+
+# ----------------------------------------------------------------------------------------------
+# (h) Mesh geoms load the mesh files of the URDF
 # ----------------------------------------------------------------------------------------------
 def _mesh_file(model, mesh):
     paths = bytes(model.paths)

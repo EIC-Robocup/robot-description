@@ -65,6 +65,10 @@ MUJOCO_HARDWARE_PLUGIN = 'mujoco_ros2_control/MujocoSystemInterface'
 TIMESTEP = 0.002
 INTEGRATOR = mujoco.mjtIntegrator.mjINT_IMPLICITFAST
 CONE = mujoco.mjtCone.mjCONE_ELLIPTIC
+# Extra friction passes of the solver after each step. MuJoCo's friction is soft, so a held
+# object slides slowly through the fingers: without these passes, the simulated water bottle
+# falls out of the closed hand within 40 s. Fewer than three passes still lose it sometimes.
+NOSLIP_ITERATIONS = 5
 
 # ----------------------------------------------------------------------------------------------
 # Collision filtering. Every collision geom carries exactly one class bit as contype and the
@@ -149,6 +153,12 @@ POSITION_KP_FALLBACK = 20.0
 # Reflected rotor inertia added to every position-controlled joint; it keeps the light distal
 # links stable at TIMESTEP with the stiffness above.
 POSITION_JOINT_ARMATURE = 0.01
+# Stiffness of the equality that makes a mimic joint follow its leader. Only the leading finger
+# of a hand has an actuator. With MuJoCo's soft defaults, that finger pushes a held object
+# about 20 mm aside and the following finger past its joint limit. The time constant is twice
+# TIMESTEP, the smallest one that MuJoCo takes.
+MIMIC_SOLREF = (0.004, 1.0)
+MIMIC_SOLIMP = (0.99, 0.999, 0.0001, 0.5, 2.0)
 
 # Lift drive. The URDF effort limit of lift_joint (10000 N) is a placeholder: an actuator
 # derived from it throws the robot off the floor on a setpoint step and crushes the arms into
@@ -657,6 +667,8 @@ def _configure_joints(spec, urdf):
         if equality.type == mujoco.mjtEq.mjEQ_JOINT and not equality.name:
             # URDF <mimic> joints are converted to joint equalities (follower = name1).
             equality.name = f'{equality.name1}_mimic'
+            equality.solref = MIMIC_SOLREF
+            equality.solimp = MIMIC_SOLIMP
 
 
 def _add_actuators(spec, urdf):
@@ -931,6 +943,7 @@ def build_spec(urdf_root=None):
     spec.option.timestep = TIMESTEP
     spec.option.integrator = INTEGRATOR
     spec.option.cone = CONE
+    spec.option.noslip_iterations = NOSLIP_ITERATIONS
 
     spec.body(ROOT_LINK).add_freejoint(name=FREE_JOINT)
     _set_inertia_estimates(spec)
