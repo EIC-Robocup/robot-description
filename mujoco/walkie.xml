@@ -652,7 +652,7 @@
                           <geom name="openarm_left_link7_visual" pos="0 0 -0.5585" type="mesh" contype="0" conaffinity="0" group="2" density="0" mesh="link7_symp_inv"/>
                           <geom name="openarm_left_link7_collision" pos="0 0 -0.5585" type="mesh" contype="8" conaffinity="126" group="3" mesh="link7_symp_inv"/>
                           <body name="openarm_left_hand" pos="0 0 0.1001">
-                            <inertial pos="0 0.002 0.03" quat="0.547194 0.546814 -0.44595 0.450224" mass="0.35" diaginertia="0.000252306 0.000247103 1.76214e-05"/>
+                            <inertial pos="0 0.002 0.002" quat="0.547194 0.546814 -0.44595 0.450224" mass="0.265" diaginertia="0.000252306 0.000247103 1.76214e-05"/>
                             <geom name="openarm_left_hand_visual" pos="0 0 -0.6585" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="2" density="0" mesh="hand"/>
                             <geom name="openarm_left_hand_collision" pos="0 0 -0.6585" quat="1 0 0 0" type="mesh" contype="16" conaffinity="126" group="3" mesh="hand"/>
                             <body name="openarm_left_hand_tcp" pos="0 0 0.08">
@@ -723,7 +723,7 @@
                           <geom name="openarm_right_link7_visual" pos="0 0 -0.5585" type="mesh" contype="0" conaffinity="0" group="2" density="0" mesh="link7_symp"/>
                           <geom name="openarm_right_link7_collision" pos="0 0 -0.5585" type="mesh" contype="8" conaffinity="126" group="3" mesh="link7_symp"/>
                           <body name="openarm_right_hand" pos="0 0 0.1001">
-                            <inertial pos="0 0.002 0.03" quat="0.547194 0.546814 -0.44595 0.450224" mass="0.35" diaginertia="0.000252306 0.000247103 1.76214e-05"/>
+                            <inertial pos="0 0.002 0.002" quat="0.547194 0.546814 -0.44595 0.450224" mass="0.265" diaginertia="0.000252306 0.000247103 1.76214e-05"/>
                             <geom name="openarm_right_hand_visual" pos="0 0 -0.6585" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="2" density="0" mesh="hand"/>
                             <geom name="openarm_right_hand_collision" pos="0 0 -0.6585" quat="1 0 0 0" type="mesh" contype="16" conaffinity="126" group="3" mesh="hand"/>
                             <body name="openarm_right_hand_tcp" pos="0 0 0.08">
