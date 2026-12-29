@@ -120,6 +120,8 @@
                 left_can_interface:=^|can1
                 right_can_interface:=^|can0
                 use_fake_hardware:=^|true
+                use_fake_lift_hardware:=^|false
+                lift_can_interface:=^|can2
                 fake_sensor_commands:=^|false
                 hand:=^|false
                 left_arm_prefix:=^|left_
@@ -542,21 +544,78 @@
       </ros2_control>
 
       <ros2_control name="LiftSystem" type="system">
-        <hardware>
-          <plugin>mock_components/GenericSystem</plugin>
-        </hardware>
-        <joint name="lift_joint">
-          <command_interface name="position">
-            <param name="min">${lift_min}</param>
-            <param name="max">${lift_max}</param>
-          </command_interface>
-          <state_interface name="position">
-            <param name="initial_value">${lift_init}</param>
-          </state_interface>
-          <state_interface name="velocity">
-            <param name="initial_value">0.0</param>
-          </state_interface>
-        </joint>
+        <xacro:if value="${use_fake_lift_hardware}">
+          <hardware>
+            <plugin>mock_components/GenericSystem</plugin>
+          </hardware>
+          <joint name="lift_joint">
+            <command_interface name="position">
+              <param name="min">${lift_min}</param>
+              <param name="max">${lift_max}</param>
+            </command_interface>
+            <state_interface name="position">
+              <param name="initial_value">${lift_init}</param>
+            </state_interface>
+            <state_interface name="velocity">
+              <param name="initial_value">0.0</param>
+            </state_interface>
+            <state_interface name="effort">
+              <param name="initial_value">0.0</param>
+            </state_interface>
+          </joint>
+        </xacro:if>
+        <xacro:unless value="${use_fake_lift_hardware}">
+          <hardware>
+            <plugin>cubemars_hardware/CubeMarsSystemHardware</plugin>
+            <param name="can_interface">${lift_can_interface}</param>
+            <param name="homing_service_name">/lift/home</param>
+          </hardware>
+          <joint name="lift_joint">
+            <param name="can_id">16</param>
+            <param name="pole_pairs">14</param>
+            <param name="gear_ratio">10</param>
+            <param name="kt">0.127</param>
+            <param name="enc_off">0.0</param>
+            <param name="trq_limit">8.0</param>
+            <param name="max_current">10.0</param>
+            <param name="vel_limit">0.06</param>
+            <param name="acc_limit">0.20</param>
+            <param name="read_only">0</param>
+            <!-- Calibrated linear travel per output-shaft rad (negative: positive motor angle moves lift down) -->
+            <param name="m_per_rad">-0.0015951</param>
+            <param name="origin_position">${lift_init}</param>
+            <param name="min_position">${-0.6635 if lift_at_top else 0.08}</param>
+            <param name="max_position">${lift_max}</param>
+            <param name="position_feedback_mode">hybrid</param>
+            <param name="saturation_threshold">31900</param>
+            <param name="homing_enabled">1</param>
+            <param name="auto_home_on_activate">1</param>
+            <param name="homing_erpm">-8500</param>
+            <param name="homing_current_diff_limit">0.85</param>
+            <param name="homing_abs_current_cap">4.0</param>
+            <param name="homing_backoff_time_s">3.0</param>
+            <param name="homing_stall_timeout_s">1.5</param>
+            <param name="homing_max_search_duration_s">35.0</param>
+            <param name="set_origin_mode">temporary</param>
+            <command_interface name="position">
+              <param name="min">${lift_min}</param>
+              <param name="max">${lift_max}</param>
+            </command_interface>
+            <command_interface name="velocity" />
+            <command_interface name="acceleration" />
+            <command_interface name="effort" />
+            <state_interface name="position">
+              <param name="initial_value">${lift_init}</param>
+            </state_interface>
+            <state_interface name="velocity">
+              <param name="initial_value">0.0</param>
+            </state_interface>
+            <state_interface name="effort">
+              <param name="initial_value">0.0</param>
+            </state_interface>
+            <state_interface name="temperature" />
+          </joint>
+        </xacro:unless>
       </ros2_control>
     </xacro:if>
 
