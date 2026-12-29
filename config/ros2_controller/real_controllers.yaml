@@ -102,7 +102,17 @@ lift_controller:
       - position
     state_interfaces:
       - position
+      - velocity
+    state_publish_rate: 50.0
+    action_monitor_rate: 50.0
+    allow_partial_joints_goal: false
     allow_nonzero_velocity_at_steady_state: true
+    constraints:
+      stopped_velocity_tolerance: 0.01
+      goal_time: 5.0
+      lift_joint:
+        goal: 0.01
+        trajectory: 0.05
 
 
 left_forward_position_controller:
@@ -236,22 +246,17 @@ right_gripper_controller:
     state_interfaces:
       - position
 
-# Exclude lift_joint from joint_broad: its state is published by
-# lift_homing_node (lift/joint_states) and relayed to /joint_states by
-# topic_tools/relay in real_omnibot.launch.py.  Publishing it here too
-# would overwrite the SW-trajectory value with mock_components' stale
-# command echo and cause RViz to flicker or lag.
+# Publish all robot joints (including lift_joint from CubeMarsSystemHardware)
+# directly from ros2_control.
 joint_broad:
   ros__parameters:
-    # Both 'joints' AND 'interfaces' must be set for the filter to activate.
-    # If either is empty, joint_state_broadcaster publishes everything
-    # (including lift_joint from mock_components, which conflicts with the relay).
     joints:
       - fl_wheel_joint
       - fr_wheel_joint
       - br_wheel_joint
       - bl_wheel_joint
       - head_servo_joint
+      - lift_joint
       - openarm_left_joint1
       - openarm_left_joint2
       - openarm_left_joint3

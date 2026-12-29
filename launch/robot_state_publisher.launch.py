@@ -34,6 +34,8 @@ def generate_launch_description():
     use_zed = LaunchConfiguration('use_zed', default='false')
     use_arm = LaunchConfiguration('use_arm', default='true')
     use_fake_arm_hardware = LaunchConfiguration('use_fake_arm_hardware', default='false')
+    use_fake_lift_hardware = LaunchConfiguration('use_fake_lift_hardware', default='false')
+    lift_can_interface = LaunchConfiguration('lift_can_interface', default='can2')
     left_can_interface = LaunchConfiguration('left_can_interface', default='can1')
     right_can_interface = LaunchConfiguration('right_can_interface', default='can0')
     right_joint2_fixed = LaunchConfiguration('right_joint2_fixed', default='false')
@@ -58,6 +60,8 @@ def generate_launch_description():
             ' use_zed:=', use_zed,
             ' use_arm:=', use_arm,
             ' use_fake_arm_hardware:=', use_fake_arm_hardware,
+            ' use_fake_lift_hardware:=', use_fake_lift_hardware,
+            ' lift_can_interface:=', lift_can_interface,
             ' left_can_interface:=', left_can_interface,
             ' right_can_interface:=', right_can_interface,
             ' right_joint2_fixed:=', right_joint2_fixed,
@@ -93,6 +97,16 @@ def generate_launch_description():
             'use_fake_arm_hardware',
             default_value='false',
             description='Use mock hardware for the arm',
+        ),
+        DeclareLaunchArgument(
+            'use_fake_lift_hardware',
+            default_value='false',
+            description='Use mock hardware for the lift',
+        ),
+        DeclareLaunchArgument(
+            'lift_can_interface',
+            default_value='can2',
+            description='CAN interface for the lift motor',
         ),
         DeclareLaunchArgument(
             'left_can_interface',

@@ -12,6 +12,8 @@
   <xacro:arg name="use_fake_arm_hardware" default="True"/>
   <xacro:arg name="left_use_fake_arm_hardware" default="$(arg use_fake_arm_hardware)"/>
   <xacro:arg name="right_use_fake_arm_hardware" default="$(arg use_fake_arm_hardware)"/>
+  <xacro:arg name="use_fake_lift_hardware" default="False"/>
+  <xacro:arg name="lift_can_interface" default="can2"/>
   <xacro:arg name="right_joint2_fixed" default="False"/>
   <xacro:arg name="sim_controllers_yaml"
              default="$(find walkie_description)/config/ros2_controller/sim_controllers.yaml"/>
@@ -129,6 +131,8 @@
   <xacro:include filename="$(find walkie_description)/urdf/walkie/ros2_control.xacro"/>
   <xacro:ros2_control ros2_control="$(arg ros2_control)"
     use_fake_hardware="$(arg use_fake_arm_hardware)"
+    use_fake_lift_hardware="$(arg use_fake_lift_hardware)"
+    lift_can_interface="$(arg lift_can_interface)"
     right_joint2_fixed="$(arg right_joint2_fixed)"
     sim_controllers_yaml="$(arg sim_controllers_yaml)"
     left_can_interface="$(arg left_can_interface)"
