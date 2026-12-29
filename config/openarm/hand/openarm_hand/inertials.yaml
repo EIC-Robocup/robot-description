@@ -2,11 +2,11 @@ hand:
   origin:
     x: 0.0
     y: 0.002
-    z: 0.03
+    z: 0.002  # centre of the hand plate (mesh spans -0.0055 to 0.0105)
     roll: 0
     pitch: 0
     yaw: 0
-  mass: 0.35
+  mass: 0.265  # fitted to the measured gravity torque of right joint 7 (0.68 N.m, link 7 horizontal)
   inertia:
     xx: 0.0002473
     yy: 1.763e-05
