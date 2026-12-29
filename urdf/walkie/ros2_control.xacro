@@ -508,7 +508,8 @@
 
       <ros2_control name="HeadServoSystem" type="system">
         <hardware>
-          <plugin>dynamixel_hardware_interface/DynamixelHardware</plugin>
+          <!-- <plugin>dynamixel_hardware_interface/DynamixelHardware</plugin> -->
+          <plugin>mock_components/GenericSystem</plugin>
           <param name="port_name">/dev/ttyDynamixel</param>
           <param name="baud_rate">57600</param>
           <param name="number_of_joints">1</param>
